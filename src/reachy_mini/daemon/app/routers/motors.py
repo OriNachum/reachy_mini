@@ -32,6 +32,24 @@ async def get_motor_status(backend: Backend = Depends(get_backend)) -> MotorStat
     return MotorStatus(mode=backend.get_motor_control_mode())
 
 
+class StewartCurrent(BaseModel):
+    """Measured current of the Stewart platform (neck) motors.
+
+    Exposes
+    - currents: one measured current value per Stewart motor.
+    """
+
+    currents: list[int]
+
+
+@router.get("/stewart_current")
+async def get_stewart_current(
+    backend: Backend = Depends(get_backend),
+) -> StewartCurrent:
+    """Read the Stewart platform motor currents live from the driver."""
+    return StewartCurrent(currents=backend.get_stewart_platform_current())
+
+
 @router.post("/set_mode/{mode}")
 async def set_motor_mode(
     mode: MotorControlMode,
