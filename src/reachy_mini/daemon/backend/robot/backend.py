@@ -598,6 +598,24 @@ class RobotBackend(Backend):
         """Get the motor control mode."""
         return self.motor_control_mode
 
+    def get_stewart_platform_current(self) -> list[int]:
+        """Read the measured current (mA) of the Stewart platform motors.
+
+        The motor-controller's ControlLoop exposes no dedicated current read,
+        so this raw-reads the XL330 *Present Current* register (address 126,
+        2 bytes, signed, unit mA) for each stewart motor through the control
+        loop's ``async_read_raw_bytes`` — the same primitive
+        ``read_hardware_errors`` uses for voltage (144) / error (70).
+        """
+        assert self.c is not None, "Motor controller not initialized."
+        currents: list[int] = []
+        for name, motor_id in sorted(self.c.get_motor_name_id().items()):
+            if not name.startswith("stewart"):
+                continue
+            resp = self.c.async_read_raw_bytes(motor_id, 126, 2)
+            currents.append(struct.unpack("h", bytes(resp))[0])
+        return currents
+
     def set_motor_control_mode(self, mode: MotorControlMode) -> None:
         """Set the motor control mode."""
         # Check if the mode is already set. A pending per-motor override means
